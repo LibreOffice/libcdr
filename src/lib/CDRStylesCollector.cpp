@@ -46,6 +46,9 @@ void libcdr::CDRStylesCollector::collectBmp(unsigned imageId, unsigned colorMode
   if (height == 0)
     height = 1;
 
+  if (bitmap.size() < height)
+    return;
+
   auto tmpPixelSize = (unsigned)(height * width);
   if (tmpPixelSize < (unsigned)height) // overflow
     return;
