@@ -298,7 +298,7 @@ libcdr::CDRParser::CDRParser(const std::vector<std::unique_ptr<librevenge::RVNGI
   : CommonParser(collector), m_externalStreams(externalStreams),
     m_fonts(), m_fillStyles(), m_lineStyles(), m_arrows(), m_version(0), m_waldoOutlId(0), m_waldoFillId(0),
     m_layerLevel(0), m_layerFlagsPending(false), m_skipLayer(false), m_inCompressedList(false),
-    m_textCount4(0),
+    m_inflatedSize(0), m_textCount4(0),
     m_oleX1(0.0), m_oleX2(0.0), m_oleY1(0.0), m_oleY2(0.0), m_x6Styles() {}
 
 libcdr::CDRParser::~CDRParser()
@@ -638,6 +638,9 @@ void libcdr::CDRParser::readWaldoLoda(librevenge::RVNGInputStream *input, unsign
 // RIFF-style chunk nesting in the CMX parser.
 constexpr unsigned MAX_RECORD_NESTING = 1 << 10;
 
+// The largest real file inflates to about 38 MB in all.
+constexpr unsigned long MAX_INFLATED_SIZE = 256 << 20;
+
 bool libcdr::CDRParser::parseRecords(librevenge::RVNGInputStream *input, const std::vector<unsigned> &blockLengths, unsigned level)
 {
   if (!input)
@@ -747,7 +750,9 @@ bool libcdr::CDRParser::parseRecord(librevenge::RVNGInputStream *input, const st
         m_collector->collectVect(level);
 
       bool compressed = (listType == CDR_FOURCC_cmpr ? true : false);
-      CDRInternalStream tmpStream(input, cmprsize, compressed);
+      CDRInternalStream tmpStream(input, cmprsize, compressed, MAX_INFLATED_SIZE - m_inflatedSize);
+      if (compressed)
+        m_inflatedSize += tmpStream.getSize();
       if (!compressed)
       {
         if (!parseRecords(&tmpStream, blockLengths, level+1))
@@ -760,7 +765,8 @@ bool libcdr::CDRParser::parseRecord(librevenge::RVNGInputStream *input, const st
           return false;
         std::vector<unsigned> tmpBlockLengths;
         unsigned long blocksLength = length + position - here;
-        CDRInternalStream tmpBlocksStream(input, blocksLength, compressed);
+        CDRInternalStream tmpBlocksStream(input, blocksLength, compressed, MAX_INFLATED_SIZE - m_inflatedSize);
+        m_inflatedSize += tmpBlocksStream.getSize();
         while (!tmpBlocksStream.isEnd())
           tmpBlockLengths.push_back(readU32(&tmpBlocksStream));
         m_inCompressedList = true;

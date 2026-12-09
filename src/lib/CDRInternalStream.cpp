@@ -22,7 +22,8 @@ libcdr::CDRInternalStream::CDRInternalStream(const std::vector<unsigned char> &b
 {
 }
 
-libcdr::CDRInternalStream::CDRInternalStream(librevenge::RVNGInputStream *input, unsigned long size, bool compressed) :
+libcdr::CDRInternalStream::CDRInternalStream(librevenge::RVNGInputStream *input, unsigned long size, bool compressed,
+                                              unsigned long maxInflatedSize) :
   librevenge::RVNGInputStream(),
   m_offset(0),
   m_buffer()
@@ -86,10 +87,16 @@ libcdr::CDRInternalStream::CDRInternalStream(librevenge::RVNGInputStream *input,
         break;
       }
 
-      unsigned have = CHUNK - strm.avail_out;
+      unsigned long have = CHUNK - strm.avail_out;
+      const bool full = have >= maxInflatedSize - m_buffer.size();
+      if (full)
+        have = maxInflatedSize - m_buffer.size();
 
       for (unsigned long i=0; i<have; i++)
         m_buffer.push_back(out[i]);
+
+      if (full)
+        break;
 
     }
     while (strm.avail_out == 0);

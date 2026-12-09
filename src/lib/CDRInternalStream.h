@@ -20,7 +20,8 @@ namespace libcdr
 class CDRInternalStream : public librevenge::RVNGInputStream
 {
 public:
-  CDRInternalStream(librevenge::RVNGInputStream *input, unsigned long size, bool compressed=false);
+  CDRInternalStream(librevenge::RVNGInputStream *input, unsigned long size, bool compressed,
+                    unsigned long maxInflatedSize);
   CDRInternalStream(const std::vector<unsigned char> &buffer);
   ~CDRInternalStream() override {}
 
