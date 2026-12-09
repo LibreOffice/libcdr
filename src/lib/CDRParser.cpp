@@ -292,13 +292,25 @@ void readFittedPlaces(librevenge::RVNGInputStream *input, std::vector<unsigned c
   styles[0].m_align = 1;
 }
 
+unsigned long getTotalLength(const std::vector<std::unique_ptr<librevenge::RVNGInputStream>> &streams)
+{
+  unsigned long total = 0;
+  for (const auto &stream : streams)
+  {
+    if (stream)
+      total += libcdr::getLength(stream.get());
+  }
+  return total;
+}
+
 } // anonymous namespace
 
 libcdr::CDRParser::CDRParser(const std::vector<std::unique_ptr<librevenge::RVNGInputStream>> &externalStreams, libcdr::CDRCollector *collector)
   : CommonParser(collector), m_externalStreams(externalStreams),
     m_fonts(), m_fillStyles(), m_lineStyles(), m_arrows(), m_version(0), m_waldoOutlId(0), m_waldoFillId(0),
     m_layerLevel(0), m_layerFlagsPending(false), m_skipLayer(false), m_inCompressedList(false),
-    m_inflatedSize(0), m_textCount4(0),
+    m_inflatedSize(0),
+    m_externalReadLimit(2 * getTotalLength(externalStreams)), m_externalBytesRead(0), m_textCount4(0),
     m_oleX1(0.0), m_oleX2(0.0), m_oleY1(0.0), m_oleY2(0.0), m_x6Styles() {}
 
 libcdr::CDRParser::~CDRParser()
@@ -2272,6 +2284,9 @@ bool libcdr::CDRParser::_redirectX6Chunk(librevenge::RVNGInputStream **input, un
       if (*input)
       {
         (*input)->seek(streamOffset, librevenge::RVNG_SEEK_SET);
+        m_externalBytesRead += std::min<unsigned long>(length, getRemainingLength(*input));
+        if (m_externalBytesRead > m_externalReadLimit)
+          return false;
         return !(*input)->isEnd();
       }
       else
