@@ -176,7 +176,7 @@ void libcdr::CMXParser::parseImage(librevenge::RVNGInputStream *input)
       return;
     unsigned listType = readU32(input, m_bigEndian);
     CDR_DEBUG_MSG(("CMX listType: %s\n", toFourCC(listType)));
-    if (listType != CDR_FOURCC_imag)
+    if (listType != CDR_FOURCC_imag || length < 4)
       return;
     unsigned long dataSize = length-4;
     if (!parseRecords(input, dataSize, 0))
