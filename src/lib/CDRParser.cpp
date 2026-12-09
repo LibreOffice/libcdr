@@ -684,6 +684,8 @@ bool libcdr::CDRParser::parseRecord(librevenge::RVNGInputStream *input, const st
     unsigned listType(0);
     if (fourCC == CDR_FOURCC_RIFF || fourCC == CDR_FOURCC_LIST)
     {
+      if (length < 4)
+        return false;
       listType = readU32(input);
       if (listType == CDR_FOURCC_sytr)
       {
