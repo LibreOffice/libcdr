@@ -2437,6 +2437,8 @@ void libcdr::CDRParser::readStlt(librevenge::RVNGInputStream *input, unsigned le
       return;
     if (!_redirectX6Chunk(&input, length))
       throw GenericException();
+    CDRInternalStream recordStream(input, std::min<unsigned long>(length, getRemainingLength(input)), false, 0);
+    input = &recordStream;
     long startPosition = input->tell();
     unsigned numRecords = readU32(input);
     CDR_DEBUG_MSG(("CDRParser::readStlt numRecords 0x%x\n", numRecords));
@@ -2775,7 +2777,10 @@ void libcdr::CDRParser::readTxsm(librevenge::RVNGInputStream *input, unsigned le
     if (m_version < 700)
       return readTxsm6(input);
     if (m_version >= 1600)
-      return readTxsm16(input);
+    {
+      CDRInternalStream recordStream(input, std::min<unsigned long>(length, getRemainingLength(input)), false, 0);
+      return readTxsm16(&recordStream);
+    }
 
     unsigned frameFlag = readU32(input);
     bool fitted = false;   // a text fitted to a path: its characters' places follow its text
