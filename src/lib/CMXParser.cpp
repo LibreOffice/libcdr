@@ -1168,7 +1168,7 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
             libcdr::CDRGradientStop stop;
             stop.m_color = getPaletteColor(colorRef);
             stop.m_offset = (double)offset / 100.0;
-            gradient.m_stops.push_back(stop);
+            gradient.addStop(stop);
           }
           break;
         }
@@ -1202,7 +1202,7 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
         libcdr::CDRGradientStop stop;
         stop.m_color = getPaletteColor(colorRef);
         stop.m_offset = (double)offset / 100.0;
-        gradient.m_stops.push_back(stop);
+        gradient.addStop(stop);
       }
     }
     break;

@@ -86,6 +86,12 @@ struct CDRGradient
   std::vector<CDRGradientStop> m_stops;
   CDRGradient()
     : m_type(0), m_mode(0), m_angle(0.0), m_midPoint(0.0), m_edgeOffset(0), m_centerXOffset(0), m_centerYOffset(0), m_objectAngle(false), m_stops() {}
+  // the stop offsets are whole percentages, so a real gradient has at most 101 stops
+  void addStop(const CDRGradientStop &stop)
+  {
+    if (m_stops.size() < 256)
+      m_stops.push_back(stop);
+  }
 };
 
 struct CDRImageFill

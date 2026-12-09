@@ -1616,7 +1616,7 @@ void libcdr::CDRParser::readFild(librevenge::RVNGInputStream *input, unsigned le
       stop.m_offset = (double)(readUnsigned(input) & 0xffff) / 100.0;
       if (m_version >= 1300)
         input->seek(3, librevenge::RVNG_SEEK_CUR);
-      gradient.m_stops.push_back(stop);
+      gradient.addStop(stop);
     }
   }
   break;
