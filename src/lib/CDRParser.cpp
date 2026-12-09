@@ -679,6 +679,8 @@ bool libcdr::CDRParser::parseRecord(librevenge::RVNGInputStream *input, const st
     if (blockLengths.size() > length)
       length=blockLengths[length];
     unsigned long position = input->tell();
+    if (length > getRemainingLength(input))
+      length = getRemainingLength(input);
     unsigned listType(0);
     if (fourCC == CDR_FOURCC_RIFF || fourCC == CDR_FOURCC_LIST)
     {
