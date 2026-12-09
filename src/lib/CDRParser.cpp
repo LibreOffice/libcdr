@@ -1904,9 +1904,17 @@ void libcdr::CDRParser::readLoda(librevenge::RVNGInputStream *input, unsigned le
       textStyleId = readUnsigned(input);
     }
 
+  // an object has one geometry
+  bool coordsRead = false;
   for (i=0; i < argTypes.size(); i++)
   {
     input->seek(startPosition+argOffsets[i], librevenge::RVNG_SEEK_SET);
+    if (argTypes[i] == 0x1e)
+    {
+      if (coordsRead)
+        continue;
+      coordsRead = true;
+    }
     if (argTypes[i] == 0x1e && m_version >= 400 && m_version < 500 && chunkType == 0x04)
       readArtisticText4(input, 0x40000000 + m_textCount4++, textStyleId);
     else if (argTypes[i] == 0x1e && chunkType == 0x0a && m_version >= 600)   // an embedded (OLE) object
