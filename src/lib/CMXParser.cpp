@@ -73,7 +73,7 @@ libcdr::CMXParser::CMXParser(libcdr::CDRCollector *collector, CMXParserState &pa
   : CommonParser(collector),
     m_bigEndian(false), m_unit(0),
     m_scale(0.0), m_xmin(0.0), m_xmax(0.0), m_ymin(0.0), m_ymax(0.0),
-    m_fillIndex(0), m_nextInstructionOffset(0), m_pagesRead(), m_headerRead(false), m_parserState(parserState),
+    m_fillIndex(0), m_nextInstructionOffset(0), m_pagesRead(), m_imagesRead(), m_headerRead(false), m_parserState(parserState),
     m_currentImageInfo(), m_currentPattern(), m_currentBitmap() {}
 
 libcdr::CMXParser::~CMXParser()
@@ -2000,6 +2000,8 @@ void libcdr::CMXParser::readIxtl(librevenge::RVNGInputStream *input)
     case 5: // BMP
     {
       unsigned offset = readU32(input, m_bigEndian);
+      if (!m_imagesRead.insert(offset).second)
+        break;
       long oldOffset = input->tell();
       input->seek(offset, librevenge::RVNG_SEEK_SET);
       parseImage(input);
@@ -2044,7 +2046,7 @@ void libcdr::CMXParser::readIxef(librevenge::RVNGInputStream *input)
     unsigned offset = readU32(input, m_bigEndian);
     unsigned type = readU16(input, m_bigEndian);
     long oldOffset = input->tell();
-    if (type == 0x11)
+    if (type == 0x11 && m_imagesRead.insert(offset).second)
     {
       input->seek(offset, librevenge::RVNG_SEEK_SET);
       parseImage(input);
