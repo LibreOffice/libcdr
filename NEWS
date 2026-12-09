@@ -1,3 +1,10 @@
+libcdr 0.1.10
+
+* Many import fixes for CorelDRAW 2 to 5 files, texts, fills and bitmaps.
+* Text styles, fills and bitmaps load faster.
+* Add --without-icu, to convert text with iconv instead of ICU.
+* Fix several issues found by oss-fuzz and coverity.
+
 libcdr 0.1.9
 
 * Memory safety fixes
