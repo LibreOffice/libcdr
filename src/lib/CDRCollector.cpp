@@ -16,6 +16,20 @@
 #include "CDRColorProfiles.h"
 #include "libcdr_utils.h"
 
+namespace
+{
+
+void replaceColorTransform(cmsHTRANSFORM &transform, cmsHTRANSFORM newTransform)
+{
+  if (!newTransform)
+    return;
+  if (transform)
+    cmsDeleteTransform(transform);
+  transform = newTransform;
+}
+
+}
+
 libcdr::CDRParserState::CDRParserState()
   : m_bmps(), m_monoBmps(), m_patterns(), m_vects(), m_vectBoxes(), m_pages(), m_documentPalette(), m_texts(),
     m_styles(), m_fillStyles(), m_lineStyles(),
@@ -54,19 +68,11 @@ void libcdr::CDRParserState::setColorTransform(const std::vector<unsigned char> 
   switch (signature)
   {
   case cmsSigCmykData:
-  {
-    if (m_colorTransformCMYK2RGB)
-      cmsDeleteTransform(m_colorTransformCMYK2RGB);
-    m_colorTransformCMYK2RGB = cmsCreateTransform(tmpProfile, TYPE_CMYK_DBL, tmpRGBProfile, TYPE_RGB_8, INTENT_PERCEPTUAL, 0);
-  }
-  break;
+    replaceColorTransform(m_colorTransformCMYK2RGB, cmsCreateTransform(tmpProfile, TYPE_CMYK_DBL, tmpRGBProfile, TYPE_RGB_8, INTENT_PERCEPTUAL, 0));
+    break;
   case cmsSigRgbData:
-  {
-    if (m_colorTransformRGB2RGB)
-      cmsDeleteTransform(m_colorTransformRGB2RGB);
-    m_colorTransformRGB2RGB = cmsCreateTransform(tmpProfile, TYPE_RGB_8, tmpRGBProfile, TYPE_RGB_8, INTENT_PERCEPTUAL, 0);
-  }
-  break;
+    replaceColorTransform(m_colorTransformRGB2RGB, cmsCreateTransform(tmpProfile, TYPE_RGB_8, tmpRGBProfile, TYPE_RGB_8, INTENT_PERCEPTUAL, 0));
+    break;
   default:
     break;
   }
