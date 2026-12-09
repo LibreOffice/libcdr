@@ -297,7 +297,8 @@ void readFittedPlaces(librevenge::RVNGInputStream *input, std::vector<unsigned c
 libcdr::CDRParser::CDRParser(const std::vector<std::unique_ptr<librevenge::RVNGInputStream>> &externalStreams, libcdr::CDRCollector *collector)
   : CommonParser(collector), m_externalStreams(externalStreams),
     m_fonts(), m_fillStyles(), m_lineStyles(), m_arrows(), m_version(0), m_waldoOutlId(0), m_waldoFillId(0),
-    m_layerLevel(0), m_layerFlagsPending(false), m_skipLayer(false), m_textCount4(0),
+    m_layerLevel(0), m_layerFlagsPending(false), m_skipLayer(false), m_inCompressedList(false),
+    m_textCount4(0),
     m_oleX1(0.0), m_oleX2(0.0), m_oleY1(0.0), m_oleY2(0.0), m_x6Styles() {}
 
 libcdr::CDRParser::~CDRParser()
@@ -686,6 +687,12 @@ bool libcdr::CDRParser::parseRecord(librevenge::RVNGInputStream *input, const st
         input->seek(position + length, librevenge::RVNG_SEEK_SET);
         return true;
       }
+      // CorelDRAW does not put a compressed list inside another one
+      if (listType == CDR_FOURCC_cmpr && m_inCompressedList)
+      {
+        input->seek(position + length, librevenge::RVNG_SEEK_SET);
+        return true;
+      }
       if (listType == CDR_FOURCC_stlt && m_version >= 700)
         fourCC = listType;
       else
@@ -756,7 +763,10 @@ bool libcdr::CDRParser::parseRecord(librevenge::RVNGInputStream *input, const st
         CDRInternalStream tmpBlocksStream(input, blocksLength, compressed);
         while (!tmpBlocksStream.isEnd())
           tmpBlockLengths.push_back(readU32(&tmpBlocksStream));
-        if (!parseRecords(&tmpStream, tmpBlockLengths, level+1))
+        m_inCompressedList = true;
+        const bool parsed = parseRecords(&tmpStream, tmpBlockLengths, level+1);
+        m_inCompressedList = false;
+        if (!parsed)
           return false;
       }
     }
