@@ -201,14 +201,14 @@ void libcdr::CDRStylesCollector::collectBmp(unsigned imageId, unsigned colorMode
     // alpha 0 everywhere would read as an opaque one)
     bool shown = true;
     if (m_maskId == imageId && m_maskWidth == width && m_maskHeight == height && height &&
-        m_mask.size() / height >= width && pixels.size() == (unsigned long)width * height * 4)
+        m_mask.size() / height >= width && pixels.size() == (uint64_t)width * height * 4)
     {
       shown = false;
       const unsigned long maskStride = m_mask.size() / height;
       for (unsigned j = 0; j < height; ++j)
         for (unsigned k = 0; k < width; ++k)
         {
-          pixels[((unsigned long)j * width + k) * 4 + 3] = m_mask[j * maskStride + k];
+          pixels[((uint64_t)j * width + k) * 4 + 3] = m_mask[j * maskStride + k];
           shown = shown || m_mask[j * maskStride + k];
         }
     }
