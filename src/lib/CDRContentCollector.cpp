@@ -9,6 +9,7 @@
 
 #include "CDRContentCollector.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -242,6 +243,12 @@ void libcdr::CDRContentCollector::_startPage(double width, double height)
   m_isPageStarted = true;
 }
 
+// the pages after the last one stored share its size
+const libcdr::CDRPage &libcdr::CDRContentCollector::_page(unsigned index) const
+{
+  return m_ps.m_pages[std::min<size_t>(index, m_ps.m_pages.size() - 1)];
+}
+
 void libcdr::CDRContentCollector::_endPage()
 {
   if (!m_isPageStarted)
@@ -266,7 +273,7 @@ void libcdr::CDRContentCollector::collectPage(unsigned level)
   m_isPageProperties = true;
   m_ignorePage = false;
   m_currentPageLevel = level;
-  m_page = m_ps.m_pages[m_pageIndex++];
+  m_page = _page(m_pageIndex++);
 
 }
 
@@ -930,7 +937,7 @@ void libcdr::CDRContentCollector::collectLevel(unsigned level)
     m_currentVectLevel = 0;
     m_outputElementsStack = &m_contentOutputElementsStack;
     m_outputElementsQueue = &m_contentOutputElementsQueue;
-    m_page = m_ps.m_pages[m_pageIndex ? m_pageIndex-1 : 0];
+    m_page = _page(m_pageIndex ? m_pageIndex-1 : 0);
   }
   if (level <= m_currentPageLevel)
   {

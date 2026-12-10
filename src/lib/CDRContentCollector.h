@@ -81,6 +81,7 @@ private:
   void _endDocument();
   void _startPage(double width, double height);
   void _endPage();
+  const CDRPage &_page(unsigned index) const;
   void _flushCurrentPath();
   double _textRotation();
   void _textScale(double &sx, double &sy);
