@@ -1,3 +1,7 @@
+libcdr 0.1.11
+
+* The library links to librevenge-stream, which it needs from 0.1.10 on.
+
 libcdr 0.1.10
 
 * Many import fixes for CorelDRAW 2 to 5 files, texts, fills and bitmaps.
