@@ -67,6 +67,11 @@ unsigned long getLengthBefore(librevenge::RVNGInputStream *const input, const lo
   return std::min(libcdr::getRemainingLength(input), end > here ? (unsigned long)(end - here) : 0);
 }
 
+long getTagEnd(const long tagStart, const unsigned short tagLength, const long parentEnd)
+{
+  return std::min(tagStart + (long)tagLength, parentEnd);
+}
+
 }
 
 libcdr::CMXParser::CMXParser(libcdr::CDRCollector *collector, CMXParserState &parserState)
@@ -625,14 +630,14 @@ void libcdr::CMXParser::readPolyCurve(librevenge::RVNGInputStream *input)
       switch (tagId)
       {
       case CMX_Tag_PolyCurve_RenderingAttr:
-        readRenderingAttributes(input, std::min(startOffset + tagLength, (long)m_nextInstructionOffset));
+        readRenderingAttributes(input, getTagEnd(startOffset, tagLength, m_nextInstructionOffset));
         break;
       case CMX_Tag_PolyCurve_PointList:
       {
         pointNum = readU16(input, m_bigEndian);
         // The points sit inside this tag, and the tag inside its instruction,
         // so the nearer of the two ends says how many of them there is room for.
-        const unsigned long pointsInTag = getLengthBefore(input, std::min(startOffset + tagLength, (long)m_nextInstructionOffset)) / (2 * 4 + 1);
+        const unsigned long pointsInTag = getLengthBefore(input, getTagEnd(startOffset, tagLength, m_nextInstructionOffset)) / (2 * 4 + 1);
         if (pointNum > pointsInTag)
           pointNum = pointsInTag;
         points.reserve(pointNum);
@@ -715,7 +720,7 @@ void libcdr::CMXParser::readEllipse(librevenge::RVNGInputStream *input)
       switch (tagId)
       {
       case CMX_Tag_Ellips_RenderingAttr:
-        readRenderingAttributes(input, std::min(startOffset + tagLength, (long)m_nextInstructionOffset));
+        readRenderingAttributes(input, getTagEnd(startOffset, tagLength, m_nextInstructionOffset));
         break;
       case CMX_Tag_Ellips_EllipsSpecification:
         cx = readCoordinate(input, m_bigEndian);
@@ -815,7 +820,7 @@ void libcdr::CMXParser::readDrawImage(librevenge::RVNGInputStream *input)
       switch (tagId)
       {
       case CMX_Tag_DrawImage_RenderingAttr:
-        readRenderingAttributes(input, std::min(startOffset + tagLength, (long)m_nextInstructionOffset));
+        readRenderingAttributes(input, getTagEnd(startOffset, tagLength, m_nextInstructionOffset));
         break;
       case CMX_Tag_DrawImage_DrawImageSpecification:
       {
@@ -881,7 +886,7 @@ void libcdr::CMXParser::readRectangle(librevenge::RVNGInputStream *input)
       switch (tagId)
       {
       case CMX_Tag_Rectangle_RenderingAttr:
-        readRenderingAttributes(input, std::min(startOffset + tagLength, (long)m_nextInstructionOffset));
+        readRenderingAttributes(input, getTagEnd(startOffset, tagLength, m_nextInstructionOffset));
         break;
       case CMX_Tag_Rectangle_RectangleSpecification:
         cx = readCoordinate(input, m_bigEndian);
@@ -952,8 +957,6 @@ void libcdr::CMXParser::readBeginProcedure(librevenge::RVNGInputStream *input)
     do
     {
       long startOffset = input->tell();
-      if (startOffset >= (long)m_nextInstructionOffset)
-        break;
       tagId = readU8(input, m_bigEndian);
       if (tagId == CMX_Tag_EndTag)
       {
@@ -1176,7 +1179,7 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input, const long 
         case CMX_Tag_RenderAttr_FillSpec_Fountain_Color:
         {
           unsigned long colorCount = readU16(input, m_bigEndian);
-          const unsigned long maxColors = getLengthBefore(input, std::min(startOffset + tagLength, (long)m_nextInstructionOffset)) / 4;
+          const unsigned long maxColors = getLengthBefore(input, getTagEnd(startOffset, tagLength, endOffset)) / 4;
           if (colorCount > maxColors)
             colorCount = maxColors;
           for (unsigned long i = 0; i < colorCount; ++i)
@@ -1210,7 +1213,7 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input, const long 
       /* unsigned short steps = */ readU16(input, m_bigEndian);
       gradient.m_mode = (unsigned char)(readU16(input, m_bigEndian) & 0xff);
       unsigned long colorCount = readU16(input, m_bigEndian);
-      const unsigned long maxColors = getLengthBefore(input, m_nextInstructionOffset) / 4;
+      const unsigned long maxColors = getLengthBefore(input, endOffset) / 4;
       if (colorCount > maxColors)
         colorCount = maxColors;
       for (unsigned long i = 0; i < colorCount; ++i)
@@ -1421,7 +1424,7 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input, const long 
           do
           {
             long subStartOffset = input->tell();
-            if (subStartOffset >= std::min(startOffset + tagLength, endOffset))
+            if (subStartOffset >= getTagEnd(startOffset, tagLength, endOffset))
               break;
             subTagId = readU8(input, m_bigEndian);
             if (subTagId == CMX_Tag_EndTag)
@@ -1541,7 +1544,7 @@ bool libcdr::CMXParser::readRenderingAttributes(librevenge::RVNGInputStream *inp
         switch (tagId)
         {
         case CMX_Tag_RenderAttr_FillSpec:
-          readFill(input, std::min(startOffset + tagLength, endOffset));
+          readFill(input, getTagEnd(startOffset, tagLength, endOffset));
           break;
         default:
           break;
@@ -1703,11 +1706,14 @@ void libcdr::CMXParser::readJumpAbsolute(librevenge::RVNGInputStream *input)
 {
   if (m_precision == libcdr::PRECISION_32BIT)
   {
+    const long endOffset = m_nextInstructionOffset;
     unsigned char tagId = 0;
     unsigned short tagLength = 0;
     do
     {
       long offset = input->tell();
+      if (offset >= endOffset)
+        break;
       tagId = readU8(input, m_bigEndian);
       if (tagId == CMX_Tag_EndTag)
       {
