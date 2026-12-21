@@ -150,12 +150,12 @@ private:
   // Types readers
   CDRTransform readMatrix(librevenge::RVNGInputStream *input);
   CDRBox readBBox(librevenge::RVNGInputStream *input);
-  librevenge::RVNGString readString(librevenge::RVNGInputStream *input);
-  bool readFill(librevenge::RVNGInputStream *input);
+  librevenge::RVNGString readString(librevenge::RVNGInputStream *input, long endOffset);
+  bool readFill(librevenge::RVNGInputStream *input, long endOffset);
   bool readLens(librevenge::RVNGInputStream *input);
 
   // Complex types readers
-  bool readRenderingAttributes(librevenge::RVNGInputStream *input);
+  bool readRenderingAttributes(librevenge::RVNGInputStream *input, long endOffset);
 
   // Helper Functions
   CDRColor getPaletteColor(unsigned id);

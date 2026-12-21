@@ -508,6 +508,8 @@ void libcdr::CMXParser::readBeginPage(librevenge::RVNGInputStream *input)
     do
     {
       long startOffset = input->tell();
+      if (startOffset >= (long)m_nextInstructionOffset)
+        break;
       tagId = readU8(input, m_bigEndian);
       if (tagId == CMX_Tag_EndTag)
       {
@@ -558,6 +560,8 @@ void libcdr::CMXParser::readBeginGroup(librevenge::RVNGInputStream *input)
     do
     {
       long startOffset = input->tell();
+      if (startOffset >= (long)m_nextInstructionOffset)
+        break;
       tagId = readU8(input, m_bigEndian);
       if (tagId == CMX_Tag_EndTag)
       {
@@ -608,6 +612,8 @@ void libcdr::CMXParser::readPolyCurve(librevenge::RVNGInputStream *input)
     do
     {
       long startOffset = input->tell();
+      if (startOffset >= (long)m_nextInstructionOffset)
+        break;
       tagId = readU8(input, m_bigEndian);
       if (tagId == CMX_Tag_EndTag)
       {
@@ -619,7 +625,7 @@ void libcdr::CMXParser::readPolyCurve(librevenge::RVNGInputStream *input)
       switch (tagId)
       {
       case CMX_Tag_PolyCurve_RenderingAttr:
-        readRenderingAttributes(input);
+        readRenderingAttributes(input, std::min(startOffset + tagLength, (long)m_nextInstructionOffset));
         break;
       case CMX_Tag_PolyCurve_PointList:
       {
@@ -652,7 +658,7 @@ void libcdr::CMXParser::readPolyCurve(librevenge::RVNGInputStream *input)
   else if (m_precision == libcdr::PRECISION_16BIT)
   {
     CDR_DEBUG_MSG(("  CMXParser::readPolyCurve\n"));
-    if (!readRenderingAttributes(input))
+    if (!readRenderingAttributes(input, m_nextInstructionOffset))
       return;
     pointNum = readU16(input, m_bigEndian);
     // The points sit inside this instruction.
@@ -696,6 +702,8 @@ void libcdr::CMXParser::readEllipse(librevenge::RVNGInputStream *input)
     do
     {
       long startOffset = input->tell();
+      if (startOffset >= (long)m_nextInstructionOffset)
+        break;
       tagId = readU8(input, m_bigEndian);
       if (tagId == CMX_Tag_EndTag)
       {
@@ -707,7 +715,7 @@ void libcdr::CMXParser::readEllipse(librevenge::RVNGInputStream *input)
       switch (tagId)
       {
       case CMX_Tag_Ellips_RenderingAttr:
-        readRenderingAttributes(input);
+        readRenderingAttributes(input, std::min(startOffset + tagLength, (long)m_nextInstructionOffset));
         break;
       case CMX_Tag_Ellips_EllipsSpecification:
         cx = readCoordinate(input, m_bigEndian);
@@ -728,7 +736,7 @@ void libcdr::CMXParser::readEllipse(librevenge::RVNGInputStream *input)
   else if (m_precision == libcdr::PRECISION_16BIT)
   {
     CDR_DEBUG_MSG(("  CMXParser::readEllipse\n"));
-    if (!readRenderingAttributes(input))
+    if (!readRenderingAttributes(input, m_nextInstructionOffset))
       return;
     cx = readCoordinate(input, m_bigEndian);
     cy = readCoordinate(input, m_bigEndian);
@@ -794,6 +802,8 @@ void libcdr::CMXParser::readDrawImage(librevenge::RVNGInputStream *input)
     do
     {
       long startOffset = input->tell();
+      if (startOffset >= (long)m_nextInstructionOffset)
+        break;
       tagId = readU8(input, m_bigEndian);
       if (tagId == CMX_Tag_EndTag)
       {
@@ -805,7 +815,7 @@ void libcdr::CMXParser::readDrawImage(librevenge::RVNGInputStream *input)
       switch (tagId)
       {
       case CMX_Tag_DrawImage_RenderingAttr:
-        readRenderingAttributes(input);
+        readRenderingAttributes(input, std::min(startOffset + tagLength, (long)m_nextInstructionOffset));
         break;
       case CMX_Tag_DrawImage_DrawImageSpecification:
       {
@@ -826,7 +836,7 @@ void libcdr::CMXParser::readDrawImage(librevenge::RVNGInputStream *input)
   else if (m_precision == libcdr::PRECISION_16BIT)
   {
     CDR_DEBUG_MSG(("  CMXParser::readDrawImage\n"));
-    if (!readRenderingAttributes(input))
+    if (!readRenderingAttributes(input, m_nextInstructionOffset))
       return;
     bBox = readBBox(input);
     readBBox(input);
@@ -858,6 +868,8 @@ void libcdr::CMXParser::readRectangle(librevenge::RVNGInputStream *input)
     do
     {
       long startOffset = input->tell();
+      if (startOffset >= (long)m_nextInstructionOffset)
+        break;
       tagId = readU8(input, m_bigEndian);
       if (tagId == CMX_Tag_EndTag)
       {
@@ -869,7 +881,7 @@ void libcdr::CMXParser::readRectangle(librevenge::RVNGInputStream *input)
       switch (tagId)
       {
       case CMX_Tag_Rectangle_RenderingAttr:
-        readRenderingAttributes(input);
+        readRenderingAttributes(input, std::min(startOffset + tagLength, (long)m_nextInstructionOffset));
         break;
       case CMX_Tag_Rectangle_RectangleSpecification:
         cx = readCoordinate(input, m_bigEndian);
@@ -889,7 +901,7 @@ void libcdr::CMXParser::readRectangle(librevenge::RVNGInputStream *input)
   else if (m_precision == libcdr::PRECISION_16BIT)
   {
     CDR_DEBUG_MSG(("  CMXParser::readRectangle\n"));
-    if (!readRenderingAttributes(input))
+    if (!readRenderingAttributes(input, m_nextInstructionOffset))
       return;
     cx = readCoordinate(input, m_bigEndian);
     cy = readCoordinate(input, m_bigEndian);
@@ -940,6 +952,8 @@ void libcdr::CMXParser::readBeginProcedure(librevenge::RVNGInputStream *input)
     do
     {
       long startOffset = input->tell();
+      if (startOffset >= (long)m_nextInstructionOffset)
+        break;
       tagId = readU8(input, m_bigEndian);
       if (tagId == CMX_Tag_EndTag)
       {
@@ -1018,11 +1032,11 @@ libcdr::CDRBox libcdr::CMXParser::readBBox(librevenge::RVNGInputStream *input)
   return box;
 }
 
-librevenge::RVNGString libcdr::CMXParser::readString(librevenge::RVNGInputStream *input)
+librevenge::RVNGString libcdr::CMXParser::readString(librevenge::RVNGInputStream *input, const long endOffset)
 {
   unsigned long count = readU16(input, m_bigEndian);
-  if (count > getRemainingLength(input))
-    count = getRemainingLength(input);
+  if (count > getLengthBefore(input, endOffset))
+    count = getLengthBefore(input, endOffset);
   librevenge::RVNGString tmpString;
   for (unsigned long i = 0; i < count; ++i)
     tmpString.append((char)readU8(input, m_bigEndian));
@@ -1073,7 +1087,7 @@ bool libcdr::CMXParser::readLens(librevenge::RVNGInputStream *input)
   return true;
 }
 
-bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
+bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input, const long endOffset)
 {
   libcdr::CDRColor color1;
   libcdr::CDRColor color2;
@@ -1091,6 +1105,8 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
       do
       {
         long startOffset = input->tell();
+        if (startOffset >= endOffset)
+          break;
         tagId = readU8(input, m_bigEndian);
         if (tagId == CMX_Tag_EndTag)
         {
@@ -1131,6 +1147,8 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
       do
       {
         long startOffset = input->tell();
+        if (startOffset >= endOffset)
+          break;
         tagId = readU8(input, m_bigEndian);
         if (tagId == CMX_Tag_EndTag)
         {
@@ -1215,11 +1233,11 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
     {
       /* unsigned atom = */ readU32(input, m_bigEndian);
       unsigned long count = readU16(input, m_bigEndian);
-      if (count > getRemainingLength(input) / 2)
-        count = getRemainingLength(input) / 2;
+      if (count > getLengthBefore(input, endOffset) / 2)
+        count = getLengthBefore(input, endOffset) / 2;
       for (unsigned long i = 0; i < count; ++i)
         readU16(input, m_bigEndian);
-      readString(input);
+      readString(input, endOffset);
     }
     break;
   case 7: // Two-Color Pattern
@@ -1231,6 +1249,8 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
       do
       {
         long startOffset = input->tell();
+        if (startOffset >= endOffset)
+          break;
         tagId = readU8(input, m_bigEndian);
         if (tagId == CMX_Tag_EndTag)
         {
@@ -1308,6 +1328,8 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
       do
       {
         long startOffset = input->tell();
+        if (startOffset >= endOffset)
+          break;
         tagId = readU8(input, m_bigEndian);
         if (tagId == CMX_Tag_EndTag)
         {
@@ -1380,6 +1402,8 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
       do
       {
         long startOffset = input->tell();
+        if (startOffset >= endOffset)
+          break;
         tagId = readU8(input, m_bigEndian);
         if (tagId == CMX_Tag_EndTag)
         {
@@ -1397,6 +1421,8 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
           do
           {
             long subStartOffset = input->tell();
+            if (subStartOffset >= std::min(startOffset + tagLength, endOffset))
+              break;
             subTagId = readU8(input, m_bigEndian);
             if (subTagId == CMX_Tag_EndTag)
               break;
@@ -1464,12 +1490,12 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
       /* unsigned char reserved = */ readU8(input, m_bigEndian);
       /* unsigned res = */ readU32(input, m_bigEndian);
       /* unsigned short maxEdge = */ readU16(input, m_bigEndian);
-      /* librevenge::RVNGString lib = */ readString(input);
-      /* librevenge::RVNGString name = */ readString(input);
-      /* librevenge::RVNGString stl = */ readString(input);
+      /* librevenge::RVNGString lib = */ readString(input, endOffset);
+      /* librevenge::RVNGString name = */ readString(input, endOffset);
+      /* librevenge::RVNGString stl = */ readString(input, endOffset);
       unsigned long count = readU16(input, m_bigEndian);
-      if (count > getRemainingLength(input) / 8)
-        count = getRemainingLength(input) / 8;
+      if (count > getLengthBefore(input, endOffset) / 8)
+        count = getLengthBefore(input, endOffset) / 8;
       for (unsigned long i = 0; i < count; ++i)
       {
         readU16(input, m_bigEndian);
@@ -1490,7 +1516,7 @@ bool libcdr::CMXParser::readFill(librevenge::RVNGInputStream *input)
   return true;
 }
 
-bool libcdr::CMXParser::readRenderingAttributes(librevenge::RVNGInputStream *input)
+bool libcdr::CMXParser::readRenderingAttributes(librevenge::RVNGInputStream *input, const long endOffset)
 {
   unsigned char tagId = 0;
   unsigned short tagLength = 0;
@@ -1502,6 +1528,8 @@ bool libcdr::CMXParser::readRenderingAttributes(librevenge::RVNGInputStream *inp
       do
       {
         long startOffset = input->tell();
+        if (startOffset >= endOffset)
+          break;
         tagId = readU8(input, m_bigEndian);
         if (tagId == CMX_Tag_EndTag)
         {
@@ -1513,7 +1541,7 @@ bool libcdr::CMXParser::readRenderingAttributes(librevenge::RVNGInputStream *inp
         switch (tagId)
         {
         case CMX_Tag_RenderAttr_FillSpec:
-          readFill(input);
+          readFill(input, std::min(startOffset + tagLength, endOffset));
           break;
         default:
           break;
@@ -1525,7 +1553,7 @@ bool libcdr::CMXParser::readRenderingAttributes(librevenge::RVNGInputStream *inp
     else if (m_precision == libcdr::PRECISION_16BIT)
     {
       CDR_DEBUG_MSG(("  Fill specification\n"));
-      if (!readFill(input))
+      if (!readFill(input, endOffset))
         return false;
     }
   }
@@ -1538,6 +1566,8 @@ bool libcdr::CMXParser::readRenderingAttributes(librevenge::RVNGInputStream *inp
       do
       {
         long startOffset = input->tell();
+        if (startOffset >= endOffset)
+          break;
         tagId = readU8(input, m_bigEndian);
         if (tagId == CMX_Tag_EndTag)
         {
@@ -1573,6 +1603,8 @@ bool libcdr::CMXParser::readRenderingAttributes(librevenge::RVNGInputStream *inp
       do
       {
         long startOffset = input->tell();
+        if (startOffset >= endOffset)
+          break;
         tagId = readU8(input, m_bigEndian);
         if (tagId == CMX_Tag_EndTag)
         {
@@ -1607,6 +1639,8 @@ bool libcdr::CMXParser::readRenderingAttributes(librevenge::RVNGInputStream *inp
       do
       {
         long startOffset = input->tell();
+        if (startOffset >= endOffset)
+          break;
         tagId = readU8(input, m_bigEndian);
         if (tagId == CMX_Tag_EndTag)
         {
@@ -1637,6 +1671,8 @@ bool libcdr::CMXParser::readRenderingAttributes(librevenge::RVNGInputStream *inp
       do
       {
         long startOffset = input->tell();
+        if (startOffset >= endOffset)
+          break;
         tagId = readU8(input, m_bigEndian);
         if (tagId == CMX_Tag_EndTag)
         {
